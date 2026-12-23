@@ -1,0 +1,15 @@
+# Add project specific R8 rules here.
+# AGP will combine all keep rule files in src/main/keepRules to pass to R8
+#
+# For more details, see
+#   https://d.android.com/r/tools/r8/keep-rules
+
+# Keep the JavaScript bridge methods so R8 cannot strip them in release builds.
+-keepclassmembers class th.greatprint.manager.MainActivity$JsBridge {
+    @android.webkit.JavascriptInterface public *;
+}
+
+# R8 class merging in the AGP 9 optimization pipeline can move Kotlin text
+# extension methods into synthetic classes that are not accessible to callers
+# (e.g. IllegalAccessError on "kotlin.text.e" when calling String.trim('/')).
+-keep class kotlin.text.** { *; }

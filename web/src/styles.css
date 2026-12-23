@@ -1,0 +1,1441 @@
+:root {
+  --bg: #ffffff;
+  --bg-soft: #f6f6f6;
+  --panel: #ffffff;
+  --ink: #111111;
+  --ink-2: #444444;
+  --muted: #8a8a8a;
+  --line: #e6e6e6;
+  --line-strong: #d4d4d4;
+  /* Strong accent used for buttons, active nav, tags and focus rings. */
+  --accent: #111111;
+  --on-accent: #ffffff;
+  --input-bg: #ffffff;
+  /* Hover / selection surfaces (menus, list rows). */
+  --hover-bg: #f1f1f1;
+  --select-bg: #111111;
+  --select-ink: #ffffff;
+  --focus-ring: 0 0 0 2px rgba(17, 17, 17, 0.1);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 1px rgba(0, 0, 0, 0.03);
+  --shadow-strong: 0 8px 24px rgba(0, 0, 0, 0.16);
+  --radius: 10px;
+  /* Rounded UI font: Quicksand for Latin/digits, then the CJK family for the
+     active language. The CJK family is swapped per language through the
+     [data-lang] rules below, because each Han standard (GB simplified /
+     Taiwan / Japan) has its own glyph shapes, and Thai needs a dedicated font
+     for correct shaping. Microsoft YaHei is deliberately NOT used. */
+  --sans: 'Quicksand', 'MiSans VF', system-ui, sans-serif;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+/* On Android the native host already applies status/navigation bar insets. */
+[data-native-insets='true'] {
+  --safe-bottom: 0px;
+}
+[data-lang='zh-TW'] {
+  --sans: 'Quicksand', 'MiSansTC VF', system-ui, sans-serif;
+}
+[data-lang='ja'] {
+  --sans: 'Quicksand', 'M PLUS Rounded 1c', system-ui, sans-serif;
+}
+[data-lang='th'] {
+  --sans: 'Quicksand', 'Niramit', system-ui, sans-serif;
+}
+
+[data-theme='dark'] {
+  --bg: #1b1b1b;
+  --bg-soft: #121212;
+  --panel: #1f1f1f;
+  --ink: #f1f1f1;
+  --ink-2: #c4c4c4;
+  --muted: #8f8f8f;
+  --line: #2c2c2c;
+  --line-strong: #3a3a3a;
+  /* Soft light gray instead of pure white: a #fff fill on a dark surface is
+     too glaring for primary buttons and selected menu rows. */
+  --accent: #d9d9d9;
+  --on-accent: #161616;
+  --input-bg: #2a2a2a;
+  --hover-bg: #2e2e2e;
+  --select-bg: #3c3c3c;
+  --select-ink: #f1f1f1;
+  --focus-ring: 0 0 0 2px rgba(241, 241, 241, 0.18);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.3);
+  --shadow-strong: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Form controls and buttons do NOT inherit font-family from the browser UA.
+   Force them to inherit so the per-language --sans stack (including the
+   Thai Niramit face) applies to every control, not just body text. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--sans);
+  background: var(--bg-soft);
+  color: var(--ink);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.layout {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  width: 224px;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 18px;
+  color: var(--ink);
+}
+.brand-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nav-btn {
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ink-2);
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.12s, color 0.12s;
+}
+.nav-btn:hover {
+  background: var(--bg-soft);
+  color: var(--ink);
+}
+.nav-btn.active {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.sidebar-foot {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.lang-label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.theme-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.theme-row .btn {
+  flex: 1;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ---------- Content ---------- */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 32px;
+  background: var(--bg-soft);
+}
+.page h1 {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 18px;
+  letter-spacing: -0.2px;
+}
+/* Page header with a right-aligned primary action (e.g. Settings save). */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.page-head h1 {
+  margin: 0;
+}
+.page-head-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+/* Panel header with right-aligned actions (e.g. add payment method). */
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.panel-head h2 {
+  margin: 0;
+}
+.panel-head-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+/* View switch animation: every page fades/rises in on mount. */
+.page {
+  animation: page-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.page h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  color: var(--ink);
+}
+/* ---------- Cards ---------- */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.card-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.card-value {
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 8px;
+  letter-spacing: -0.3px;
+}
+
+/* ---------- Panels ---------- */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+
+/* ---------- Tables ---------- */
+.table-wrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 12px;
+}
+.table tbody tr:hover {
+  background: var(--bg-soft);
+}
+.table input:not([type='checkbox']):not([type='radio']),
+.table select {
+  width: 100%;
+}
+
+/* ---------- Forms ---------- */
+input,
+select {
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  font-size: 13px;
+  background: var(--input-bg);
+  color: var(--ink);
+  font-family: inherit;
+}
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+/* Custom checkboxes and radios (monochrome, theme-aware) so no control falls
+   back to the OS look. */
+input[type='checkbox'],
+input[type='radio'] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 auto;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--input-bg);
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
+}
+input[type='radio'] {
+  border-radius: 50%;
+}
+input[type='checkbox']:hover,
+input[type='radio']:hover {
+  border-color: var(--accent);
+}
+input[type='checkbox']:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+input[type='checkbox']:checked::before {
+  content: '';
+  width: 8px;
+  height: 4px;
+  border-left: 1.8px solid var(--on-accent);
+  border-bottom: 1.8px solid var(--on-accent);
+  transform: rotate(-45deg) translate(0.5px, -0.5px);
+}
+input[type='radio']:checked {
+  border-color: var(--accent);
+}
+input[type='radio']:checked::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.row label {
+  flex: 1;
+  min-width: 140px;
+}
+.field {
+  margin: 12px 0;
+}
+.field > label {
+  margin-bottom: 6px;
+}
+.field input,
+.field select,
+.field .dropdown {
+  width: 100%;
+}
+.table .num {
+  width: 64px;
+  min-width: 56px;
+}
+/* A print/copy item table keeps a min width so it scrolls instead of squeezing
+   into an unusable grid inside a narrower modal. */
+.item-table .table {
+  min-width: 780px;
+}
+.item-table .table th,
+.item-table .table td {
+  white-space: nowrap;
+}
+.item-note-cell .note-input {
+  width: 100%;
+  min-width: 160px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stack label {
+  gap: 5px;
+}
+
+/* ---------- Radio cards (customer mode switch) ---------- */
+.radio-cards {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.radio-card {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.14s, color 0.14s, box-shadow 0.14s,
+    background 0.14s;
+}
+.radio-card:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.radio-card.checked {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+  transition: background 0.12s, border-color 0.12s;
+}
+.btn:hover {
+  background: var(--bg-soft);
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.btn.primary:hover {
+  filter: brightness(0.92);
+}
+.btn.small {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.btn.active {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.link {
+  background: none;
+  border: none;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 2px 6px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link:hover {
+  color: var(--accent);
+}
+.link.danger {
+  color: var(--muted);
+}
+.link.danger:hover {
+  color: var(--ink-2);
+}
+.icon-btn {
+  background: none;
+  border: none;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--muted);
+}
+.icon-btn:hover {
+  color: var(--ink);
+}
+
+/* ---------- Tags ---------- */
+.tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.tag.pending {
+  background: var(--input-bg);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.tag.done {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.tag.cancelled {
+  background: var(--bg-soft);
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+/* ---------- Messages ---------- */
+.msg {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  color: var(--ink);
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  animation: msg-in 0.16s ease-out;
+}
+.hint,
+.muted {
+  color: var(--muted);
+  font-size: 12px;
+}
+.neg {
+  color: var(--ink-2);
+}
+.err {
+  color: var(--ink-2);
+}
+
+/* ---------- Order cards ---------- */
+.order-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+  margin-bottom: 12px;
+}
+.order-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.order-detail {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.order-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.pay-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+  flex-direction: row;
+}
+.pay-select select {
+  width: auto;
+}
+
+/* ---------- Totals / chips ---------- */
+.totals-box {
+  display: flex;
+  gap: 24px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.totals-box > div {
+  font-size: 14px;
+}
+.totals-box .big {
+  font-size: 20px;
+}
+.chips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.chip > span {
+  font-weight: 600;
+  flex: 1;
+}
+
+/* ---------- Modal (Miuix-style dialog) ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.42);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  animation: fade-in 0.14s ease-out;
+}
+.modal-backdrop.closing {
+  animation: fade-out 0.18s ease-in forwards;
+}
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: 420px;
+  max-width: 100%;
+  max-height: 86vh;
+  max-height: 86dvh;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.08);
+  animation: modal-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.modal.wide {
+  width: 560px;
+}
+.modal.closing {
+  animation: modal-out 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 22px 6px 24px;
+}
+.modal-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--ink);
+}
+.modal-head .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-size: 18px;
+  transition: background 0.15s, color 0.15s;
+}
+.modal-head .icon-btn:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+.modal-body {
+  padding: 12px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.modal-body .stack {
+  gap: 14px;
+}
+.modal-body .confirm-msg {
+  margin-bottom: 20px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.modal-body .confirm-actions {
+  gap: 10px;
+}
+.modal-body .confirm-actions .btn {
+  flex: 1;
+}
+.modal-body > .row:last-child {
+  margin-top: 18px;
+}
+.modal .btn {
+  padding: 11px 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.modal-body input:not([type='checkbox']):not([type='radio']) {
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+[data-theme='dark'] .modal {
+  border-color: var(--line-strong);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .sidebar {
+    display: none;
+  }
+  .content {
+    padding: 16px 14px calc(78px + var(--safe-bottom));
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .page h1 {
+    font-size: 20px;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .page-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .modal {
+    max-height: 82dvh;
+  }
+}
+
+/* ---------- Custom Dropdown ---------- */
+.dropdown {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+}
+.dd-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+.dd-control.placeholder {
+  color: var(--muted);
+}
+.dd-control:hover {
+  border-color: var(--accent);
+}
+.dd-control:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+.dd-caret {
+  flex: 0 0 auto;
+  opacity: 0.6;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dropdown.open .dd-caret {
+  transform: rotate(180deg);
+}
+/* Rendered through a portal with fixed positioning: never clipped by
+   scroll containers, and flips above the control via .drop-up. */
+.dd-menu {
+  position: fixed;
+  z-index: 80;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow-strong);
+  max-height: 260px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  transform-origin: top center;
+  animation: dd-in 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dd-menu.drop-up {
+  transform-origin: bottom center;
+  animation-name: dd-in-up;
+}
+/* Exit animation: stays mounted while the .dd-out animation plays. */
+.dd-menu.dd-out {
+  animation: dd-out 0.13s ease-in forwards;
+}
+.dd-menu.drop-up.dd-out {
+  animation-name: dd-out-up;
+}
+.dd-item {
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ink);
+  transition: background 0.1s;
+}
+.dd-item:hover,
+.dd-item.active {
+  background: var(--hover-bg);
+}
+.dd-item.selected {
+  background: var(--select-bg);
+  color: var(--select-ink);
+  font-weight: 600;
+}
+.pay-select .dropdown {
+  width: auto;
+  min-width: 150px;
+}
+
+/* ---------- Confirm dialog ---------- */
+.confirm-msg {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.confirm-actions {
+  justify-content: flex-end;
+  margin-bottom: 0;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes dd-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes dd-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes dd-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+@keyframes dd-out-up {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+@keyframes modal-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Scrollbars (all scroll containers) ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ---------- Print / copy items ---------- */
+/* Type badge in the item table (print vs photocopy). */
+.pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  background: transparent;
+}
+.pill.copy {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.add-actions {
+  margin: 12px 0 0;
+}
+/* Item note shown under the file name in the order detail. */
+.item-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.order-note {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+}
+
+/* ---------- Preferences (Settings page) ---------- */
+.pref-list {
+  display: flex;
+  flex-direction: column;
+}
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pref-row:first-child {
+  padding-top: 2px;
+}
+.pref-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+.pref-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.pref-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pref-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.pref-dropdown {
+  flex: 0 0 auto;
+  width: 190px;
+  max-width: 46vw;
+}
+/* Miuix-style pill switch */
+.switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+.switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s ease;
+}
+.switch.on {
+  background: var(--accent);
+}
+.switch.on .switch-knob {
+  background: var(--on-accent);
+  transform: translateX(20px);
+}
+.switch:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+/* Segmented theme picker */
+.segmented {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+.segment {
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  padding: 7px 14px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.segment:hover {
+  color: var(--ink);
+}
+.segment.active {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+@media (max-width: 520px) {
+  .pref-row {
+    gap: 10px;
+  }
+  .segment {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .pref-dropdown {
+    width: 150px;
+  }
+}
+
+/* ---------- Customer display mode toggle (legacy sidebar) ---------- */
+.mode-btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s, color 0.14s, background 0.14s;
+}
+.mode-btn:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.mode-btn.on {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.mode-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  background: transparent;
+  flex: 0 0 auto;
+}
+.mode-btn.on .mode-dot {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* ---------- Receipt preview ---------- */
+.receipt-preview {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background: var(--preview-bg, #525659);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.receipt-preview img {
+  display: block;
+  flex: 0 0 auto;
+  background: #fff;
+  box-shadow: var(--shadow-strong);
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+}
+
+/* ---------- Thermal receipt (80mm), rendered as HTML then exported ----------
+   Scoped to .receipt so these rules never affect the rest of the app UI. */
+.receipt {
+  width: 300px;
+  margin: 0 auto;
+  padding: 10px 8px 16px;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.45;
+  color: #000;
+  background: #fff;
+}
+.receipt .center {
+  text-align: center;
+}
+.receipt .mark {
+  margin: 0 auto 4px;
+  display: block;
+}
+/* Japanese brand accent: forced Japanese font regardless of UI language. */
+.receipt .brand-jp {
+  font-family: 'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+.receipt .brand-jp-sub {
+  font-family: 'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif;
+  font-size: 9px;
+  opacity: 0.7;
+  margin-bottom: 4px;
+}
+.receipt .brand-en {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.receipt .title {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-bottom: 6px;
+}
+.receipt .line {
+  border-top: 1px dashed #000;
+  margin: 6px 0;
+}
+.receipt .kv {
+  display: flex;
+  justify-content: space-between;
+  padding: 1px 0;
+}
+.receipt .kv span:first-child {
+  opacity: 0.7;
+}
+.receipt .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+}
+.receipt .row .name {
+  flex: 1;
+  word-break: break-all;
+}
+.receipt .row .meta {
+  opacity: 0.6;
+  font-size: 10px;
+}
+.receipt .row .amt {
+  white-space: nowrap;
+}
+.receipt .total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.receipt .thanks-jp {
+  font-family: 'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif;
+  text-align: center;
+  margin-top: 12px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.receipt .item-note {
+  font-size: 10px;
+  opacity: 0.7;
+  word-break: break-all;
+}
+.receipt .note-block {
+  padding: 2px 0;
+}
+.receipt .note-label {
+  font-size: 10px;
+  opacity: 0.7;
+  letter-spacing: 0.4px;
+}
+.receipt .note-block div {
+  font-size: 11px;
+  line-height: 1.4;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+
+/* Offscreen host used only as the html-to-image capture source. Keep it laid
+   out (not display:none) so computed styles and fonts resolve correctly. */
+.receipt-offscreen {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* ---------- Mobile bottom navigation ---------- */
+.mobile-nav,
+.mobile-sheet-backdrop {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  button,
+  .nav-btn,
+  .dd-item {
+    -webkit-tap-highlight-color: transparent;
+  }
+  input,
+  select {
+    font-size: 16px;
+  }
+  .mobile-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    gap: 2px;
+    padding: 6px 6px calc(6px + var(--safe-bottom));
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
+  }
+  .mobile-nav .nav-btn {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    padding: 9px 2px;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    align-items: flex-end;
+    background: rgba(17, 17, 17, 0.45);
+    animation: fade-in 0.14s ease-out;
+  }
+  .mobile-sheet {
+    width: 100%;
+    background: var(--bg);
+    border-radius: 16px 16px 0 0;
+    padding: 16px 18px calc(20px + var(--safe-bottom));
+    box-shadow: var(--shadow-strong);
+    animation: modal-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .mobile-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+}
+
+/* Native Miuix shell: Miuix navigation below 640dp, web navigation at 640dp+. */
+html[data-native-shell="true"][data-native-compact-nav="true"] .sidebar,
+html[data-native-shell="true"][data-native-compact-nav="true"] .mobile-nav,
+html[data-native-shell="true"][data-native-compact-nav="true"] .mobile-sheet-backdrop {
+  display: none !important;
+}
+html[data-native-shell="true"][data-native-compact-nav="true"] .content {
+  padding: 16px 14px !important;
+}
+/* Wide native shell restores the web sidebar even under the 720px media query. */
+html[data-native-shell="true"][data-native-compact-nav="false"] .sidebar {
+  display: flex !important;
+}
+html[data-native-shell="true"][data-native-compact-nav="false"] .mobile-nav,
+html[data-native-shell="true"][data-native-compact-nav="false"] .mobile-sheet-backdrop {
+  display: none !important;
+}
+html[data-native-shell="true"][data-native-compact-nav="false"] .content {
+  padding: 28px 32px !important;
+}

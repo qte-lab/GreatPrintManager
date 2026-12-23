@@ -1,0 +1,9 @@
+<resources>
+    <!-- Edge-to-edge chrome: the bars are transparent and MainActivity paints
+         the matching background behind them while padding the safe content area. -->
+    <style name="Theme.GreatPrintManager" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#FFFFFF</item>
+    </style>
+</resources>

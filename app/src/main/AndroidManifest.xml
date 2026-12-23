@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- WebView requires this permission to initialize its virtual HTTPS origin;
+         all requests are served locally from assets and never reach the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- miuix-glass pulls in miuix-blur (minSdk 33); Glass components fall back
+         gracefully on API < 33 while the app itself supports minSdk 26. -->
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
+        android:theme="@style/Theme.GreatPrintManager">
+
+        <!-- Prevent OriginOS from forcing dark color conversion on top of MiuixTheme. -->
+        <meta-data
+            android:name="android.vivo_nightmode_support"
+            android:value="false" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".CrashActivity"
+            android:exported="false" />
+
+    </application>
+
+</manifest>

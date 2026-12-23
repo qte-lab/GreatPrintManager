@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Single-color variant for Android 13+ themed app icons. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39,22 H69 Q72,22 72,25 V50 Q72,52 69,52 H39 Q36,52 36,50 V25 Q36,22 39,22 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M29,42 H79 Q86,42 86,49 V67 Q86,74 79,74 H29 Q22,74 22,67 V49 Q22,42 29,42 Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M33,56 H75 Q78,56 78,59 V60 Q78,63 75,63 H33 Q30,63 30,60 V59 Q30,56 33,56 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M36,61 H72 Q74,61 74,63 V82 Q74,84 72,84 H36 Q34,84 34,82 V63 Q34,61 36,61 Z" />
+</vector>
