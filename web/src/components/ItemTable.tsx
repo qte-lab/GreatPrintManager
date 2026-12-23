@@ -40,7 +40,7 @@ export default function ItemTable({
         <tbody>
           {drafts.map((d) => (
             <tr key={d.id}>
-              <td className="item-note-cell">
+              <td className="item-note-cell" data-label={t('new.note')}>
                 <input
                   className="note-input"
                   placeholder={t('new.note')}
@@ -48,7 +48,7 @@ export default function ItemTable({
                   onChange={(e) => onChange(d.id, { note: e.target.value })}
                 />
               </td>
-              <td>
+              <td data-label={t('new.pages')}>
                 <input
                   className="num"
                   type="number"
@@ -61,7 +61,7 @@ export default function ItemTable({
                   }
                 />
               </td>
-              <td>
+              <td data-label={t('new.copies')}>
                 <input
                   className="num"
                   type="number"
@@ -74,21 +74,21 @@ export default function ItemTable({
                   }
                 />
               </td>
-              <td>
+              <td data-label={t('new.color')}>
                 <input
                   type="checkbox"
                   checked={d.color}
                   onChange={(e) => onChange(d.id, { color: e.target.checked })}
                 />
               </td>
-              <td>
+              <td data-label={t('new.paper')}>
                 <Dropdown
                   value={d.paperSize}
                   onChange={(v) => onChange(d.id, { paperSize: v })}
                   options={PAPER_SIZES.map((p) => ({ value: p, label: p }))}
                 />
               </td>
-              <td>
+              <td data-label={t('new.duplex')}>
                 <input
                   type="checkbox"
                   checked={d.duplex}
@@ -97,9 +97,9 @@ export default function ItemTable({
                   }
                 />
               </td>
-              <td>{money(d.unitPrice)}</td>
-              <td>{money(d.subtotal)}</td>
-              <td>
+              <td data-label={t('new.unitPrice')}>{money(d.unitPrice)}</td>
+              <td data-label={t('new.subtotal')}>{money(d.subtotal)}</td>
+              <td className="item-remove-cell">
                 <button className="link danger" onClick={() => onRemove(d.id)}>
                   {t('new.remove')}
                 </button>

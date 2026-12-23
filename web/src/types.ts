@@ -68,14 +68,13 @@ export interface NewOrder {
   note: string;
 }
 
-// Returned by getStorageInfo; covers the browser profile's IndexedDB data.
-export interface StorageInfo {
-  dataDir: string;
-  appDir: string;
-  appBytes: number;
-  dbBytes: number;
-  totalBytes: number;
-  ordersCount: number;
-  customersCount: number;
-  paymentMethodsCount: number;
+// Full JSON backup exchanged by the Settings import/export panel.
+export interface BackupData {
+  app: string;
+  version: number;
+  exportedAt: string;
+  settings: Settings;
+  customers: Customer[];
+  paymentMethods: PaymentMethod[];
+  orders: Order[];
 }

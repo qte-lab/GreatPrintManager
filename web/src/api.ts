@@ -2,16 +2,18 @@
 
 import { computeTotals, repriceItem } from './calc';
 import {
-  DB_NAME,
   DEFAULT_SETTINGS,
   getAll,
   getOne,
+  openDb,
   put,
   remove,
   STORES,
   type SettingsRecord,
 } from './db';
+import { BACKUP_APP, BACKUP_VERSION } from './backup';
 import type {
+  BackupData,
   Customer,
   NewOrder,
   Order,
@@ -19,7 +21,6 @@ import type {
   PaymentMethod,
   PrintItem,
   Settings,
-  StorageInfo,
 } from './types';
 
 const byCreatedDesc = <T extends { createdAt: string }>(a: T, b: T) =>
@@ -160,38 +161,59 @@ export async function updateOrder(
 }
 
 // ---------------------------------------------------------------------------
-// Storage info (Settings > Data Management panel)
+// JSON backup (Settings > Backup & Restore panel)
 // ---------------------------------------------------------------------------
 
-const approxBytes = (value: unknown): number => {
-  try {
-    return new Blob([JSON.stringify(value)]).size;
-  } catch {
-    return 0;
-  }
-};
-
-export async function getStorageInfo(): Promise<StorageInfo> {
-  const [settingsRow, customers, paymentMethods, orders] = await Promise.all([
-    getOne<SettingsRecord>(STORES.settings, 1),
+export async function exportData(): Promise<BackupData> {
+  const [settings, customers, paymentMethods, orders] = await Promise.all([
+    getSettings(),
     getAll<Customer>(STORES.customers),
     getAll<PaymentMethod>(STORES.paymentMethods),
     getAll<Order>(STORES.orders),
   ]);
-  const totalBytes =
-    approxBytes(settingsRow?.value ?? null) +
-    approxBytes(customers) +
-    approxBytes(paymentMethods) +
-    approxBytes(orders);
   return {
-    dataDir: `IndexedDB · ${DB_NAME}`,
-    appDir: window.location.origin,
-    // A web app has no local install directory to measure.
-    appBytes: 0,
-    dbBytes: totalBytes,
-    totalBytes,
-    ordersCount: orders.length,
-    customersCount: customers.length,
-    paymentMethodsCount: paymentMethods.length,
+    app: BACKUP_APP,
+    version: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    settings,
+    customers,
+    paymentMethods,
+    orders,
   };
+}
+
+/**
+ * Replaces every store in one transaction so a failed import leaves the
+ * existing database untouched.
+ */
+export async function importData(data: BackupData): Promise<void> {
+  const db = await openDb();
+  const storeNames = [
+    STORES.settings,
+    STORES.customers,
+    STORES.paymentMethods,
+    STORES.orders,
+  ];
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(storeNames, 'readwrite');
+    for (const name of storeNames) tx.objectStore(name).clear();
+    tx.objectStore(STORES.settings).put({
+      id: 1,
+      value: data.settings,
+    } satisfies SettingsRecord);
+    for (const customer of data.customers) {
+      tx.objectStore(STORES.customers).put(customer);
+    }
+    for (const method of data.paymentMethods) {
+      tx.objectStore(STORES.paymentMethods).put(method);
+    }
+    for (const order of data.orders) {
+      tx.objectStore(STORES.orders).put(order);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () =>
+      reject(tx.error ?? new Error('Import transaction failed'));
+    tx.onabort = () =>
+      reject(tx.error ?? new Error('Import transaction aborted'));
+  });
 }

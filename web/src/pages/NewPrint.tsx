@@ -5,6 +5,7 @@ import Dropdown from '../components/Dropdown';
 import ItemTable from '../components/ItemTable';
 import { repriceItem, computeTotals } from '../calc';
 import { uid, makeItemDraft, type Draft } from '../items';
+import { showNativeToast } from '../nativeBridge';
 import type { Customer, PrintItem, NewOrder, OrderStatus } from '../types';
 
 const nowIso = () => new Date().toISOString();
@@ -47,9 +48,13 @@ export default function NewPrint() {
   const totals = computeTotals(drafts, settings);
   const money = (n: number) => `${cur}${n.toFixed(2)}`;
 
+  function showMsg(text: string) {
+    if (!showNativeToast(text)) setMsg(text);
+  }
+
   async function save() {
     if (drafts.length === 0) {
-      setMsg(t('new.pleaseAddItems'));
+      showMsg(t('new.pleaseAddItems'));
       return;
     }
     setBusy(true);
@@ -58,7 +63,7 @@ export default function NewPrint() {
       let custName = selectedCustomer?.name || '';
       if (showNewCust) {
         if (!newCust.name.trim()) {
-          setMsg(t('new.pleaseName'));
+          showMsg(t('new.pleaseName'));
           setBusy(false);
           return;
         }
@@ -86,9 +91,9 @@ export default function NewPrint() {
       setShowNewCust(false);
       setPaymentId('');
       setOrderNote('');
-      setMsg(t('new.saved') + money(revenue));
+      showMsg(t('new.saved') + money(revenue));
     } catch (err) {
-      setMsg(t('new.saveFail') + String(err));
+      showMsg(t('new.saveFail') + String(err));
     } finally {
       setBusy(false);
     }
@@ -167,7 +172,7 @@ export default function NewPrint() {
             }))}
           />
         ) : (
-          <div className="row">
+          <div className="row stack-mobile">
             <input
               placeholder={t('common.name')}
               value={newCust.name}

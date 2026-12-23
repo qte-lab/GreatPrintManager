@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import Modal, { useModalClose } from './Modal';
+import { useRef, useState } from 'react';
+import Modal, { type ModalHandle } from './Modal';
 import ItemTable from './ItemTable';
 import { useApp } from '../store';
 import { useI18n } from '../i18n';
 import { repriceItem, computeTotals } from '../calc';
 import { makeItemDraft, type Draft } from '../items';
+import { showNativeToast } from '../nativeBridge';
 import type { Order, PrintItem } from '../types';
 
 interface Props {
@@ -19,7 +20,7 @@ interface Props {
 export default function EditOrderModal({ order, onClose, onSaved }: Props) {
   const { settings, customerMode, updateOrder } = useApp();
   const { t } = useI18n();
-  const close = useModalClose();
+  const modalRef = useRef<ModalHandle>(null);
 
   const [drafts, setDrafts] = useState<Draft[]>(() =>
     order.items.map((it) => ({ ...it }))
@@ -41,9 +42,13 @@ export default function EditOrderModal({ order, onClose, onSaved }: Props) {
     setDrafts((ds) => ds.filter((d) => d.id !== id));
   }
 
+  function showMsg(text: string) {
+    if (!showNativeToast(text)) setMsg(text);
+  }
+
   async function save() {
     if (drafts.length === 0) {
-      setMsg(t('new.pleaseAddItems'));
+      showMsg(t('new.pleaseAddItems'));
       return;
     }
     setBusy(true);
@@ -51,16 +56,16 @@ export default function EditOrderModal({ order, onClose, onSaved }: Props) {
       const items: PrintItem[] = drafts.map((d) => ({ ...d }));
       await updateOrder(order.id, items, note.trim());
       onSaved();
-      close();
+      modalRef.current?.close();
     } catch (err) {
-      setMsg(t('new.saveFail') + String(err));
+      showMsg(t('new.saveFail') + String(err));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Modal title={t('ord.editOrder')} onClose={onClose}>
+    <Modal ref={modalRef} title={t('ord.editOrder')} onClose={onClose}>
       {msg && <div className="msg">{msg}</div>}
 
       <div className="row">
@@ -115,7 +120,7 @@ export default function EditOrderModal({ order, onClose, onSaved }: Props) {
         <button className="btn primary" disabled={busy} onClick={() => void save()}>
           {t('common.save')}
         </button>
-        <button className="btn" onClick={close}>
+        <button className="btn" onClick={() => modalRef.current?.close()}>
           {t('common.cancel')}
         </button>
       </div>

@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Modal, { useModalClose } from './Modal';
+import Modal from './Modal';
 import { useI18n } from '../i18n';
 import {
   buildReceiptHtml,
   downloadReceiptPdf,
   downloadReceiptPng,
+  printReceiptPng,
   renderReceiptDataUrl,
 } from '../receipt';
+import { showNativeToast } from '../nativeBridge';
 import type { Order, Settings } from '../types';
 
 interface Props {
@@ -17,7 +19,6 @@ interface Props {
 
 export default function ReceiptModal({ order, settings, onClose }: Props) {
   const { t } = useI18n();
-  const close = useModalClose();
   const paymentName = order.paymentMethodName ?? null;
   const receiptHtml = useMemo(
     () => buildReceiptHtml(order, settings, paymentName),
@@ -32,6 +33,10 @@ export default function ReceiptModal({ order, settings, onClose }: Props) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
+  function reportErr(text: string) {
+    if (!showNativeToast(text)) setErr(text);
+  }
+
   useEffect(() => {
     const el = offscreenRef.current?.querySelector('.receipt') as HTMLElement | null;
     if (!el) return;
@@ -43,7 +48,7 @@ export default function ReceiptModal({ order, settings, onClose }: Props) {
         if (!cancelled) setRendered(r);
       })
       .catch((e) => {
-        if (!cancelled) setErr(String(e));
+        if (!cancelled) reportErr(String(e));
       });
     return () => {
       cancelled = true;
@@ -66,9 +71,19 @@ export default function ReceiptModal({ order, settings, onClose }: Props) {
         );
       }
     } catch (e) {
-      setErr(String(e));
+      reportErr(String(e));
     } finally {
       setBusy(false);
+    }
+  }
+
+  function print() {
+    if (!rendered) return;
+    setErr('');
+    try {
+      printReceiptPng(rendered.dataUrl, order);
+    } catch (e) {
+      reportErr(String(e));
     }
   }
 
@@ -92,6 +107,13 @@ export default function ReceiptModal({ order, settings, onClose }: Props) {
         <button
           className="btn primary"
           disabled={busy || !rendered}
+          onClick={print}
+        >
+          {t('ord.receiptPrint')}
+        </button>
+        <button
+          className="btn"
+          disabled={busy || !rendered}
           onClick={() => void download('png')}
         >
           {t('ord.receiptPng')}
@@ -102,9 +124,6 @@ export default function ReceiptModal({ order, settings, onClose }: Props) {
           onClick={() => void download('pdf')}
         >
           {t('ord.receiptPdf')}
-        </button>
-        <button className="btn" onClick={close}>
-          {t('common.close')}
         </button>
       </div>
     </Modal>

@@ -9,6 +9,8 @@ interface Props {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** Highlights the confirm action as destructive in the native dialog. */
+  destructive?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -22,11 +24,11 @@ export default function ConfirmDialog({
   message,
   confirmLabel,
   cancelLabel,
+  destructive,
   onConfirm,
   onClose,
 }: Props) {
   const { t } = useI18n();
-  const close = useModalClose();
   const native = hasNativeShell();
 
   useEffect(() => {
@@ -38,6 +40,7 @@ export default function ConfirmDialog({
       message,
       confirmLabel: confirmLabel ?? t('common.confirm'),
       cancelLabel: cancelLabel ?? t('common.cancel'),
+      destructive: !!destructive,
     }).then((result) => {
       if (!active) return;
       if (result === 'confirm') onConfirm();
@@ -53,23 +56,51 @@ export default function ConfirmDialog({
 
   return (
     <Modal title={title ?? t('common.confirmTitle')} onClose={onClose}>
+      <ConfirmBody
+        message={message}
+        confirmLabel={confirmLabel ?? t('common.confirm')}
+        cancelLabel={cancelLabel ?? t('common.cancel')}
+        destructive={!!destructive}
+        onConfirm={onConfirm}
+      />
+    </Modal>
+  );
+}
+
+// Rendered inside <Modal> so useModalClose resolves to the animated close.
+function ConfirmBody({
+  message,
+  confirmLabel,
+  cancelLabel,
+  destructive,
+  onConfirm,
+}: {
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  destructive: boolean;
+  onConfirm: () => void;
+}) {
+  const close = useModalClose();
+  return (
+    <>
       <p className="confirm-msg">{message}</p>
       <div className="row confirm-actions">
         <button
-          className="btn primary"
+          className={destructive ? 'btn danger' : 'btn primary'}
           onClick={() => {
             onConfirm();
             close();
           }}
         >
-          {confirmLabel ?? t('common.confirm')}
+          {confirmLabel}
         </button>
         {/* Cancel is focused by default so an accidental Enter never
             triggers a destructive action. */}
         <button className="btn" onClick={close} autoFocus>
-          {cancelLabel ?? t('common.cancel')}
+          {cancelLabel}
         </button>
       </div>
-    </Modal>
+    </>
   );
 }

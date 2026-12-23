@@ -10,6 +10,9 @@ export interface AndroidBridge {
   onViewChanged?(view: string): void;
   showDropdown?(id: string, payloadJson: string): void;
   showDialog?(id: string, payloadJson: string): void;
+  showToast?(message: string): void;
+  /** Opens the Android system print dialog with a base64 PNG receipt. */
+  printReceipt?(base64Png: string, jobName: string): void;
 }
 
 declare global {
@@ -47,6 +50,15 @@ export function saveFileViaAndroid(dataUrl: string, fileName: string): boolean {
   if (!bridge) return false;
   const { base64, mimeType } = dataUrlToBase64(dataUrl);
   bridge.saveFile(base64, fileName, mimeType);
+  return true;
+}
+
+// Returns true when the native host took over the print job.
+export function printViaAndroid(dataUrl: string, jobName: string): boolean {
+  const bridge = typeof window !== 'undefined' ? window.GreatPrintBridge : null;
+  if (!bridge?.printReceipt) return false;
+  const { base64 } = dataUrlToBase64(dataUrl);
+  bridge.printReceipt(base64, jobName);
   return true;
 }
 

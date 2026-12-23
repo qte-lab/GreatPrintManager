@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -12,6 +13,8 @@ import android.util.Base64
 import android.view.ViewGroup
 import android.util.Log
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -22,6 +25,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +61,15 @@ class MainActivity : ComponentActivity() {
     private var dropdownVisible by mutableStateOf(false)
     private var dialogRequest by mutableStateOf<NativeDialogRequest?>(null)
     private var dialogVisible by mutableStateOf(false)
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+    // Picks the JSON file for <input type="file"> requests from the web UI.
+    private val openFileLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val callback = fileChooserCallback
+            fileChooserCallback = null
+            val result: Array<Uri>? = uri?.let { arrayOf(it) }
+            callback?.onReceiveValue(result)
+        }
     private var uiState by mutableStateOf(UiState("auto", "en", false))
     private var i18n by mutableStateOf(
         I18nBundle(
@@ -76,8 +89,8 @@ class MainActivity : ComponentActivity() {
         if (Thread.getDefaultUncaughtExceptionHandler() !is CrashHandler) {
             Thread.setDefaultUncaughtExceptionHandler(CrashHandler(applicationContext))
         }
-        // Edge-to-edge is enforced on Android 15+; GlassTopAppBar and
-        // GlassNavigationBar consume system bar insets through Scaffold.
+        // Edge-to-edge is enforced on Android 15+; the shell consumes system
+        // bar insets through Scaffold so the WebView clears the status bar.
         enableEdgeToEdge()
         window.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
 
@@ -104,6 +117,7 @@ class MainActivity : ComponentActivity() {
                 SyncSystemBars()
                 AppShell(
                     webView = view,
+                    window = window,
                     bridgeReady = bridgeReady,
                     destination = destination,
                     onDestinationChange = ::selectDestination,
@@ -217,6 +231,36 @@ class MainActivity : ComponentActivity() {
         }
         view.addJavascriptInterface(JsBridge(), BRIDGE_NAME)
         view.webViewClient = AssetWebViewClient()
+        view.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                fileChooserParams: WebChromeClient.FileChooserParams?,
+            ): Boolean {
+                fileChooserCallback?.onReceiveValue(null)
+                fileChooserCallback = filePathCallback
+                // The web input accepts ".json,application/json"; providers
+                // report inconsistent MIME types, so keep valid types and fall
+                // back to any file when the hint has none.
+                val mimeTypes = fileChooserParams?.acceptTypes
+                    ?.map { it.trim().lowercase(Locale.ROOT) }
+                    ?.filter { it.contains('/') }
+                    ?.distinct()
+                    ?.ifEmpty { null }
+                    ?: listOf("*/*")
+                return runCatching {
+                    openFileLauncher.launch(mimeTypes.toTypedArray())
+                }.fold(
+                    onSuccess = { true },
+                    onFailure = {
+                        fileChooserCallback = null
+                        filePathCallback.onReceiveValue(null)
+                        Log.w(TAG, "Cannot open file chooser", it)
+                        false
+                    },
+                )
+            }
+        }
     }
 
     private fun registerBackNavigation(view: WebView) {
@@ -315,6 +359,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        fileChooserCallback?.onReceiveValue(null)
+        fileChooserCallback = null
         NativeStore.cancelAll()
         webView?.destroy()
         webView = null
@@ -372,6 +418,16 @@ class MainActivity : ComponentActivity() {
             runOnUiThread { destination = next }
         }
 
+        /** Shows a native Android Toast for web-originated notifications. */
+        @JavascriptInterface
+        @Suppress("unused", "UNUSED")
+        fun showToast(message: String) {
+            if (message.isBlank()) return
+            runOnUiThread {
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+
         /** Called by web dialogs to open a native Miuix glass dialog. */
         @JavascriptInterface
         @Suppress("unused", "UNUSED")
@@ -393,6 +449,28 @@ class MainActivity : ComponentActivity() {
                 val request = NativeDropdownRequest.parse(id, payloadJson) ?: return@runOnUiThread
                 dropdownRequest = request
                 dropdownVisible = true
+            }
+        }
+
+        /** Opens the system print dialog for a base64 PNG receipt. */
+        @JavascriptInterface
+        @Suppress("unused", "UNUSED")
+        fun printReceipt(base64Png: String, jobName: String) {
+            val name = jobName.ifBlank { "receipt" }
+            runOnUiThread {
+                val ok = runCatching {
+                    ReceiptPrinter.print(this@MainActivity, base64Png, name)
+                }.getOrElse { e ->
+                    Log.e(TAG, "Failed to print $name", e)
+                    false
+                }
+                if (!ok) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Print failed",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
         }
 

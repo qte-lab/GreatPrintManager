@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../store';
 import { useI18n } from '../i18n';
-import Modal, { useModalClose } from '../components/Modal';
+import Modal, { type ModalHandle } from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { hasNativeShell, showNativeDialog } from '../nativeBridge';
+import {
+  hasNativeShell,
+  showNativeDialog,
+  showNativeToast,
+} from '../nativeBridge';
 import type { Customer } from '../types';
 
 const uid = () => crypto.randomUUID();
@@ -17,9 +21,14 @@ export default function Customers() {
   const [editing, setEditing] = useState<Customer | null>(null);
   const [pendingDel, setPendingDel] = useState<string | null>(null);
 
+  // Native shell shows Android Toasts; the browser keeps the inline banner.
+  function showMsg(text: string) {
+    if (!showNativeToast(text)) setMsg(text);
+  }
+
   async function add() {
     if (!form.name.trim()) {
-      setMsg(t('cust.pleaseName'));
+      showMsg(t('cust.pleaseName'));
       return;
     }
     await addCustomer({
@@ -30,7 +39,7 @@ export default function Customers() {
       createdAt: nowIso(),
     });
     setForm({ name: '', phone: '', note: '' });
-    setMsg(t('cust.added'));
+    showMsg(t('cust.added'));
   }
 
   async function del(id: string) {
@@ -43,7 +52,7 @@ export default function Customers() {
       {msg && <div className="msg">{msg}</div>}
       <section className="panel">
         <h2>{t('cust.addCustomer')}</h2>
-        <div className="row">
+        <div className="row stack-mobile">
           <input
             placeholder={t('common.name')}
             value={form.name}
@@ -86,16 +95,18 @@ export default function Customers() {
             )}
             {customers.map((c) => (
               <tr key={c.id}>
-                <td>{c.name}</td>
-                <td>{c.phone}</td>
-                <td>{c.note}</td>
-                <td>{new Date(c.createdAt).toLocaleDateString()}</td>
-                <td>
+                <td data-label={t('common.name')}>{c.name}</td>
+                <td data-label={t('common.phone')}>{c.phone || '—'}</td>
+                <td data-label={t('common.note')}>{c.note || '—'}</td>
+                <td data-label={t('cust.created')}>
+                  {new Date(c.createdAt).toLocaleDateString()}
+                </td>
+                <td className="td-actions">
                   <button className="link" onClick={() => setEditing({ ...c })}>
                     {t('common.edit')}
                   </button>
                   <button
-                    className="link danger"
+                    className="btn small danger"
                     onClick={() => setPendingDel(c.id)}
                   >
                     {t('common.delete')}
@@ -125,6 +136,7 @@ export default function Customers() {
         <ConfirmDialog
           title={t('common.delete')}
           message={t('cust.confirmDelete')}
+          destructive
           onConfirm={() => {
             void del(pendingDel);
             setPendingDel(null);
@@ -147,7 +159,7 @@ function EditCustomerModal({
   onSave: (c: Customer) => Promise<void>;
 }) {
   const { t } = useI18n();
-  const close = useModalClose();
+  const modalRef = useRef<ModalHandle>(null);
   const [form, setForm] = useState(customer);
   const native = hasNativeShell();
 
@@ -202,11 +214,11 @@ function EditCustomerModal({
 
   const submit = async () => {
     await onSave(form);
-    close();
+    modalRef.current?.close();
   };
 
   return (
-    <Modal title={t('common.edit')} onClose={onCancel}>
+    <Modal ref={modalRef} title={t('common.edit')} onClose={onCancel}>
       <div className="stack">
         <label>
           {t('common.name')}
@@ -233,7 +245,7 @@ function EditCustomerModal({
           <button className="btn primary" onClick={submit}>
             {t('common.save')}
           </button>
-          <button className="btn" onClick={close}>
+          <button className="btn" onClick={() => modalRef.current?.close()}>
             {t('common.cancel')}
           </button>
         </div>

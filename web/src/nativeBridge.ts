@@ -55,7 +55,6 @@ interface NativeStoreApi {
   addPaymentMethodJson: (json: string) => Result;
   updatePaymentMethodJson: (json: string) => Result;
   deletePaymentMethodJson: (id: string) => Result;
-  getStorageInfoJson: () => Result;
   getI18nJson: () => Result;
   getUiStateJson: () => Result;
   setTheme: (theme: string) => Result;
@@ -160,6 +159,21 @@ export function showNativeDialog(
   });
 }
 
+/**
+ * Shows a native Android Toast when running inside the shell. Returns false
+ * in a normal browser so callers can fall back to inline web feedback.
+ */
+export function showNativeToast(message: string): boolean {
+  const bridge = typeof window !== 'undefined' ? window.GreatPrintBridge : null;
+  if (!bridge?.showToast) return false;
+  try {
+    bridge.showToast(message);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Installs window.GreatPrintNativeStore once, before React renders. */
 export function installNativeBridge(): void {
   if (!window.GreatPrintBridge) return;
@@ -219,8 +233,6 @@ export function installNativeBridge(): void {
         await api.deletePaymentMethod(id);
         return OK;
       }),
-    getStorageInfoJson: () =>
-      guarded(async () => JSON.stringify(await api.getStorageInfo())),
     getI18nJson: () =>
       guarded(() => {
         const lang = activeLang();

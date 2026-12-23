@@ -68,19 +68,21 @@ export default function Orders() {
 
       {list.length === 0 && <p className="muted">{t('ord.noOrders')}</p>}
 
-      {list.map((o) => (
+      {list.map((o) => {
+        const open = expanded === o.id;
+        return (
         <div key={o.id} className="order-card">
           <div className="order-head">
-            <div>
-              <b>{money(o.totalRevenue)}</b>
-              <span className="muted">
-                {' · '}
-                {o.customerName || t('common.walkIn')} ·{' '}
+            <div className="order-summary">
+              <b className="order-total">{money(o.totalRevenue)}</b>
+              <span className="muted order-meta">
+                {o.customerName || t('common.walkIn')}
+              </span>
+              <span className="muted order-meta order-time">
                 {new Date(o.createdAt).toLocaleString()}
               </span>
               {!customerMode && (
-                <span className="muted">
-                  {' · '}
+                <span className="muted order-meta">
                   {t('ord.cost')} {money(o.totalCost)} / {t('ord.profit')}{' '}
                   <b className={o.totalProfit < 0 ? 'neg' : ''}>
                     {money(o.totalProfit)}
@@ -88,19 +90,24 @@ export default function Orders() {
                 </span>
               )}
             </div>
-            <div>
+            <div className="order-head-actions">
               <span className={`tag ${o.status}`}>{t(statusKey[o.status])}</span>
               <button
                 className="link"
                 onClick={() => setExpanded(expanded === o.id ? null : o.id)}
               >
-                {expanded === o.id ? t('ord.collapse') : t('ord.expand')}
+                {open ? t('ord.collapse') : t('ord.expand')}
               </button>
             </div>
           </div>
 
-          {expanded === o.id && (
-            <div className="order-detail">
+          {/* Always mounted so the detail can animate between 0fr and 1fr. */}
+          <div
+            className={'order-detail' + (open ? ' open' : '')}
+            inert={!open}
+          >
+            <div className="order-detail-clip">
+              <div className="order-detail-body">
               <div className="table-wrap">
                 <table className="table">
                   <thead>
@@ -117,13 +124,19 @@ export default function Orders() {
                   <tbody>
                     {o.items.map((it) => (
                       <tr key={it.id}>
-                        <td>{it.note || '—'}</td>
-                        <td>{it.pages}</td>
-                        <td>{it.copies}</td>
-                        <td>{it.color ? t('new.color') : '—'}</td>
-                        <td>{it.paperSize}</td>
-                        <td>{it.duplex ? t('new.duplex') : '—'}</td>
-                        <td>{money(it.subtotal)}</td>
+                        <td data-label={t('new.note')}>{it.note || '—'}</td>
+                        <td data-label={t('ord.pages')}>{it.pages}</td>
+                        <td data-label={t('ord.copies')}>{it.copies}</td>
+                        <td data-label={t('ord.color')}>
+                          {it.color ? t('new.color') : '—'}
+                        </td>
+                        <td data-label={t('ord.paper')}>{it.paperSize}</td>
+                        <td data-label={t('ord.duplex')}>
+                          {it.duplex ? t('new.duplex') : '—'}
+                        </td>
+                        <td data-label={t('ord.subtotal')}>
+                          {money(it.subtotal)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -180,14 +193,16 @@ export default function Orders() {
                     {t('ord.restore')}
                   </button>
                 )}
-                <button className="link danger" onClick={() => setPendingDel(o.id)}>
+                <button className="btn small danger" onClick={() => setPendingDel(o.id)}>
                   {t('common.delete')}
                 </button>
               </div>
+              </div>
             </div>
-          )}
+          </div>
         </div>
-      ))}
+        );
+      })}
 
       {receipt && (
         <ReceiptModal
@@ -211,6 +226,7 @@ export default function Orders() {
         <ConfirmDialog
           title={t('common.delete')}
           message={t('ord.confirmDelete')}
+          destructive
           onConfirm={() => {
             void del(pendingDel);
             setPendingDel(null);

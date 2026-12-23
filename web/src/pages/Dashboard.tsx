@@ -118,16 +118,23 @@ export default function Dashboard({
           <tbody>
             {recent.map((o) => (
               <tr key={o.id}>
-                <td>{o.id.slice(0, 8)}</td>
-                <td>{o.customerName || t('common.walkIn')}</td>
-                <td>{money(o.totalRevenue)}</td>
+                <td data-label={t('dash.orderNo')}>{o.id.slice(0, 8)}</td>
+                <td data-label={t('common.customer')}>
+                  {o.customerName || t('common.walkIn')}
+                </td>
+                <td data-label={t('common.amount')}>{money(o.totalRevenue)}</td>
                 {!customerMode && (
-                  <td className={o.totalProfit < 0 ? 'neg' : ''}>
+                  <td
+                    data-label={t('dash.profit')}
+                    className={o.totalProfit < 0 ? 'neg' : ''}
+                  >
                     {money(o.totalProfit)}
                   </td>
                 )}
-                <td>{t(statusKey[o.status])}</td>
-                <td>{new Date(o.createdAt).toLocaleString()}</td>
+                <td data-label={t('common.status')}>{t(statusKey[o.status])}</td>
+                <td data-label={t('common.time')}>
+                  {new Date(o.createdAt).toLocaleString()}
+                </td>
               </tr>
             ))}
           </tbody>

@@ -5,7 +5,7 @@
 
 import { toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
-import { saveFileViaAndroid } from './android';
+import { printViaAndroid, saveFileViaAndroid } from './android';
 import type { Order, Settings } from './types';
 
 function esc(s: string): string {
@@ -116,6 +116,37 @@ export async function downloadReceiptPng(
   order: Order
 ): Promise<void> {
   triggerDownload(dataUrl, fileName(order, 'png'));
+}
+
+/**
+ * Prints the rendered receipt. Android hands the PNG to the system print
+ * service; browsers print an isolated hidden iframe so the app UI is excluded.
+ */
+export function printReceiptPng(dataUrl: string, order: Order): void {
+  const jobName = `receipt-${order.id.slice(0, 8)}`;
+  if (printViaAndroid(dataUrl, jobName)) return;
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  // Off-screen but laid out at a real width so the image keeps its aspect ratio.
+  frame.style.cssText =
+    'position:fixed;left:-10000px;top:0;width:420px;height:900px;border:0;';
+  frame.srcdoc = `<!doctype html><html><head><title>${jobName}</title><style>
+    @page { margin: 8mm; }
+    html, body { margin: 0; padding: 0; background: #fff; }
+    img { display: block; width: 100%; height: auto; margin: 0 auto; }
+  </style></head><body><img src="${dataUrl}" alt=""></body></html>`;
+  frame.onload = () => {
+    const win = frame.contentWindow;
+    if (!win) {
+      frame.remove();
+      return;
+    }
+    win.focus();
+    win.print();
+    // Keep the frame alive until the print dialog has consumed its document.
+    window.setTimeout(() => frame.remove(), 60_000);
+  };
+  document.body.appendChild(frame);
 }
 
 export async function downloadReceiptPdf(

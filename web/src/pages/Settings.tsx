@@ -1,35 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useApp } from '../store';
 import { LANGS, useI18n, type Lang } from '../i18n';
 import { getStoredTheme, setTheme, type Theme } from '../theme';
-import Modal, { useModalClose } from '../components/Modal';
+import Modal, { type ModalHandle } from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import Dropdown from '../components/Dropdown';
-import { getStorageInfo } from '../api';
-import { hasNativeShell, showNativeDialog } from '../nativeBridge';
+import { exportData, importData } from '../api';
+import { backupFileName, downloadBackupFile, parseBackup } from '../backup';
+import {
+  hasNativeShell,
+  showNativeDialog,
+  showNativeToast,
+} from '../nativeBridge';
 import type {
+  BackupData,
   PaymentMethod,
   Settings as SettingsType,
-  StorageInfo,
 } from '../types';
 
 const uid = () => crypto.randomUUID();
 const nowIso = () => new Date().toISOString();
 const papers = ['A4', 'A3', 'Letter', 'A5'];
 
-const fmtBytes = (n: number) => {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
-  return `${(n / 1024 ** 3).toFixed(2)} GB`;
-};
-
 const THEMES: Theme[] = ['light', 'dark', 'auto'];
 const themeLabelKey = (theme: Theme) =>
   theme === 'light' ? 'set.light' : theme === 'dark' ? 'set.dark' : 'set.auto';
 
+const buildTimeLabel = new Date(__BUILD_TIME__).toLocaleString(undefined, {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
 export default function Settings() {
-  const { settings, saveSettings, paymentMethods, addPaymentMethod, updatePaymentMethod, deletePaymentMethod, customerMode, setCustomerMode } = useApp();
+  const { settings, saveSettings, paymentMethods, addPaymentMethod, updatePaymentMethod, deletePaymentMethod, customerMode, setCustomerMode, customers, orders, refreshAll } = useApp();
   const { t, lang, setLang } = useI18n();
   const [s, setS] = useState<SettingsType>(settings);
   const [theme, setThemeState] = useState<Theme>(getStoredTheme());
@@ -37,19 +43,83 @@ export default function Settings() {
   const [newPm, setNewPm] = useState('');
   const [editing, setEditing] = useState<PaymentMethod | null>(null);
   const [pendingDelPm, setPendingDelPm] = useState<string | null>(null);
-  const [storage, setStorage] = useState<StorageInfo | null>(null);
+  const [backupMsg, setBackupMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pendingImport, setPendingImport] = useState<BackupData | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const loadStorage = async () => {
-    setStorage(await getStorageInfo());
-  };
+  // Native shell surfaces notices as Android Toasts instead of inline banners.
+  function pushMsg(text: string) {
+    if (!showNativeToast(text)) setMsg(text);
+  }
 
-  useEffect(() => {
-    void loadStorage();
-  }, []);
+  function pushBackupMsg(ok: boolean, text: string) {
+    if (!showNativeToast(text)) setBackupMsg({ ok, text });
+  }
+
+  async function handleExport() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const data = await exportData();
+      const handledByNative = downloadBackupFile(
+        JSON.stringify(data, null, 2),
+        backupFileName()
+      );
+      // The native save bridge shows its own confirmation toast.
+      if (!handledByNative) pushBackupMsg(true, t('set.exported'));
+    } catch (err) {
+      pushBackupMsg(false, t('set.exportFailed', { error: String(err) }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleImportFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    // Reset so picking the same file again still triggers onChange.
+    e.target.value = '';
+    if (!file) return;
+    let text: string;
+    try {
+      text = await file.text();
+    } catch (err) {
+      pushBackupMsg(false, t('set.importFailed', { error: String(err) }));
+      return;
+    }
+    const parsed = parseBackup(text);
+    if (!parsed.ok) {
+      pushBackupMsg(
+        false,
+        t(
+          parsed.reason === 'invalid-json'
+            ? 'set.importInvalidJson'
+            : 'set.importInvalidFormat'
+        )
+      );
+      return;
+    }
+    setBackupMsg(null);
+    setPendingImport(parsed.data);
+  }
+
+  async function applyImport(data: BackupData) {
+    setBusy(true);
+    try {
+      await importData(data);
+      await refreshAll();
+      setS(data.settings);
+      pushBackupMsg(true, t('set.imported'));
+    } catch (err) {
+      pushBackupMsg(false, t('set.importFailed', { error: String(err) }));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function save() {
     await saveSettings(s);
-    setMsg(t('set.saved'));
+    pushMsg(t('set.saved'));
   }
 
   async function addPm() {
@@ -261,7 +331,7 @@ export default function Settings() {
                 {t('common.edit')}
               </button>
               <button
-                className="link danger"
+                className="btn small danger"
                 onClick={() => setPendingDelPm(m.id)}
               >
                 {t('common.delete')}
@@ -275,49 +345,39 @@ export default function Settings() {
       </section>
 
       <section className="panel">
-        <div className="panel-head">
-          <h2>{t('set.dataMgmt')}</h2>
-          <div className="panel-head-actions">
-            <button className="btn" onClick={loadStorage}>
-              {t('set.refresh')}
-            </button>
-          </div>
+        <h2>{t('set.backup')}</h2>
+        <p className="hint backup-summary">
+          {t('set.backupSummary', {
+            orders: orders.length,
+            customers: customers.length,
+            payments: paymentMethods.length,
+          })}
+        </p>
+        <p className="hint">{t('set.backupHint')}</p>
+        <div className="backup-actions">
+          <button className="btn primary" onClick={handleExport} disabled={busy}>
+            {t('set.exportJson')}
+          </button>
+          <button
+            className="btn"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={busy}
+          >
+            {t('set.importJson')}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="file-input"
+            onChange={handleImportFile}
+          />
         </div>
-        {storage && (
-          <table className="table">
-            <tbody>
-              <tr>
-                <td>{t('set.dataDir')}</td>
-                <td>{storage.dataDir}</td>
-              </tr>
-              <tr>
-                <td>{t('set.appDir')}</td>
-                <td>{storage.appDir}</td>
-              </tr>
-              <tr>
-                <td>{t('set.appSize')}</td>
-                <td>{fmtBytes(storage.appBytes)}</td>
-              </tr>
-              <tr>
-                <td>{t('set.dbSize')}</td>
-                <td>{fmtBytes(storage.dbBytes)}</td>
-              </tr>
-              <tr>
-                <td>{t('set.totalSize')}</td>
-                <td>{fmtBytes(storage.totalBytes)}</td>
-              </tr>
-              <tr>
-                <td>{t('set.records')}</td>
-                <td>
-                  {t('set.ordersCount')} {storage.ordersCount} ·{' '}
-                  {t('set.customersCount')} {storage.customersCount} ·{' '}
-                  {t('set.paymentsCount')} {storage.paymentMethodsCount}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        {backupMsg && (
+          <div className={'msg backup-msg' + (backupMsg.ok ? '' : ' error')}>
+            {backupMsg.text}
+          </div>
         )}
-        <p className="hint">{t('set.storageHint')}</p>
       </section>
 
       {editing && (
@@ -336,6 +396,7 @@ export default function Settings() {
         <ConfirmDialog
           title={t('common.delete')}
           message={t('set.confirmDeletePm')}
+          destructive
           onConfirm={() => {
             void delPm(pendingDelPm);
             setPendingDelPm(null);
@@ -343,6 +404,32 @@ export default function Settings() {
           onClose={() => setPendingDelPm(null)}
         />
       )}
+
+      {pendingImport && (
+        <ConfirmDialog
+          title={t('set.importJson')}
+          message={t('set.importConfirm', {
+            orders: pendingImport.orders.length,
+            customers: pendingImport.customers.length,
+            payments: pendingImport.paymentMethods.length,
+          })}
+          confirmLabel={t('set.importJson')}
+          destructive
+          onConfirm={() => {
+            const data = pendingImport;
+            setPendingImport(null);
+            void applyImport(data);
+          }}
+          onClose={() => setPendingImport(null)}
+        />
+      )}
+
+      <p className="app-version">
+        {t('set.buildInfo', {
+          version: __APP_VERSION__,
+          time: buildTimeLabel,
+        })}
+      </p>
     </div>
   );
 }
@@ -358,7 +445,7 @@ function EditPaymentModal({
   onSave: (m: PaymentMethod) => Promise<void>;
 }) {
   const { t } = useI18n();
-  const close = useModalClose();
+  const modalRef = useRef<ModalHandle>(null);
   const [form, setForm] = useState(method);
   const native = hasNativeShell();
 
@@ -404,11 +491,11 @@ function EditPaymentModal({
 
   const submit = async () => {
     await onSave(form);
-    close();
+    modalRef.current?.close();
   };
 
   return (
-    <Modal title={t('common.edit')} onClose={onCancel}>
+    <Modal ref={modalRef} title={t('common.edit')} onClose={onCancel}>
       <div className="stack">
         <label>
           {t('set.paymentName')}
@@ -421,7 +508,7 @@ function EditPaymentModal({
           <button className="btn primary" onClick={submit}>
             {t('common.save')}
           </button>
-          <button className="btn" onClick={close}>
+          <button className="btn" onClick={() => modalRef.current?.close()}>
             {t('common.cancel')}
           </button>
         </div>
